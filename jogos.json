@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-09 19:18",
+ "gerado": "2026-12-10 21:13",
  "jogos": [
   {
    "jogo": 659,
@@ -98,8 +98,20 @@
    "por_maco": 50
   },
   {
+   "jogo": 712,
+   "nome": "Joker",
+   "preco": 2,
+   "por_maco": 50
+  },
+  {
    "jogo": 714,
    "nome": "Dia das Bruxas",
+   "preco": 2,
+   "por_maco": 50
+  },
+  {
+   "jogo": 72401,
+   "nome": "2027 Ano para Ganhar",
    "preco": 2,
    "por_maco": 50
   },
@@ -136,6 +148,12 @@
   {
    "jogo": 718,
    "nome": "Palavras Sortudas Bonus",
+   "preco": 3,
+   "por_maco": 35
+  },
+  {
+   "jogo": 72001,
+   "nome": "Recompensa",
    "preco": 3,
    "por_maco": 35
   },
@@ -237,6 +255,12 @@
   },
   {
    "jogo": 673,
+   "nome": "Fortuna",
+   "preco": 15,
+   "por_maco": 20
+  },
+  {
+   "jogo": 709,
    "nome": "Fortuna",
    "preco": 15,
    "por_maco": 20
