@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-18 11:33",
+ "gerado": "2026-12-19 10:57",
  "jogos": [
   {
    "jogo": 659,
@@ -142,6 +142,12 @@
   {
    "jogo": 701,
    "nome": "Natal Mágico",
+   "preco": 3,
+   "por_maco": 35
+  },
+  {
+   "jogo": 703,
+   "nome": "Pé-De-Meia",
    "preco": 3,
    "por_maco": 35
   },
