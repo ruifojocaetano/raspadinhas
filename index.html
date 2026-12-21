@@ -106,11 +106,48 @@ dialog .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .aviso{font-size:.82rem;color:var(--muted);padding:0 16px 8px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));background:#1d2421;color:#fff;border-radius:12px;
   padding:12px 14px;z-index:9;display:none}
+.tit-btns{display:flex;gap:6px;align-items:center}
+#modo-btn{min-height:32px;border-radius:16px;border:2px solid rgba(255,255,255,.7);background:transparent;color:var(--brand-ink);
+  font:inherit;font-size:.9rem;font-weight:600;padding:0 12px}
+.leitura{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 16px 0}
+.leitura[hidden]{display:none}
+.leitura input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:2px solid var(--accent);padding:0 12px;font:inherit;font-size:1.05rem;
+  background:var(--campo);color:#000}
+#b-teclado{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font:inherit;font-size:.8rem}
+#b-teclado[aria-pressed="true"]{background:var(--ok);color:#fff;border-color:var(--ok)}
+#ult-leitura{flex-basis:100%;font-size:.8rem;color:var(--muted);min-height:1.1em}
+#ult-leitura.mau{color:var(--warn);font-weight:700}
+.linha.pica{outline:3px solid var(--accent);background:var(--card)}
+/* versão do leitor integrado Honeywell CK65 (ecrã pequeno, leitor + teclado físico): menos altura por linha */
+body.ck65{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+body.ck65 header{padding:4px 8px 6px}
+body.ck65 header h1{margin:0 0 4px;font-size:.9rem}
+body.ck65 #ecra{display:none}
+body.ck65 .controlos{gap:4px;grid-template-columns:1fr 1fr 1fr}
+body.ck65 .controlos select,body.ck65 .controlos input{min-height:28px;height:28px;padding:0 6px;font-size:.78rem;border-radius:6px}
+body.ck65 .leitura{padding:4px 8px 0}
+body.ck65 .leitura input{min-height:36px;font-size:.95rem}
+body.ck65 #b-teclado{min-height:36px}
+body.ck65 .barra{padding:4px 8px 0}
+body.ck65 .barra input[type=search],body.ck65 .chip{min-height:30px;font-size:.8rem}
+body.ck65 main{padding:2px 8px}
+body.ck65 .aviso{padding:0 8px 2px;font-size:.7rem}
+body.ck65 .linha{padding:4px 6px;margin:3px 0;border-radius:8px;grid-template-columns:minmax(0,1fr) 52px 52px 40px}
+body.ck65 .nome b{font-size:.95rem}
+body.ck65 .nome .n{font-size:.82rem}
+body.ck65 .linha input{min-height:36px;font-size:1rem;border-radius:6px}
+body.ck65 .mb{min-height:28px;font-size:.7rem;padding:0 6px}
+body.ck65 .acoes{padding:4px 8px 8px;gap:4px}
+body.ck65 .acoes .btn{min-height:30px;font-size:.75rem;padding:0 6px;border-radius:8px}
+body.ck65 .rodape{padding:4px 12px calc(4px + env(safe-area-inset-bottom))}
+body.ck65 .rodape .num{font-size:1rem}
+body.ck65 .rodape .sub{font-size:.7rem}
+body.ck65 .toast{bottom:calc(60px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <header>
-  <h1><span>Contagem de raspadinhas</span><button id="tipo-lbl" aria-label="Tipo de contagem (tocar para trocar)"></button></h1>
+  <h1><span>Contagem de raspadinhas</span><span class="tit-btns"><button id="modo-btn" aria-label="Versão da app (tocar para trocar entre pistola CK65 e telemóvel)"></button><button id="tipo-lbl" aria-label="Tipo de contagem (tocar para trocar)"></button></span></h1>
   <div class="controlos">
     <select id="loja" aria-label="Loja">
       <option value="1">Loja 1 · Raimundo</option>
@@ -124,6 +161,11 @@ dialog .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
 </header>
 
+<div class="leitura" id="barra-leitura" hidden>
+  <input id="leitura" inputmode="none" enterkeyhint="enter" autocomplete="off" autocapitalize="off" placeholder="Picar a raspadinha (3 primeiros dígitos = jogo)" aria-label="Código de barras da raspadinha: os 3 primeiros dígitos são o número do jogo">
+  <button id="b-teclado" aria-pressed="false" title="Teclado do ecrã" aria-label="Teclado do ecrã: desligado">⌨ OFF</button>
+  <div id="ult-leitura" role="status"></div>
+</div>
 <div class="barra">
   <input id="pesq" type="search" placeholder="Procurar jogo ou nome" inputmode="search" aria-label="Procurar">
   <button class="chip" id="so-tem" aria-pressed="false">Só contados</button>
@@ -186,6 +228,10 @@ const POR_MACO = {1:100, 2:50, 3:35, 5:35, 10:20, 15:20, 20:20};
 const LOJAS = {1:"Raimundo", 2:"Mourao", 3:"Carlitos", 4:"Luanda"};
 let jogos = [];            // lista do site + jogos acrescentados à mão
 let estado = null;         // {loja, data, tipo, linhas:{jogo:{ind,blo}}, extras:[...]}
+// versão da app: «ck65» = pistola Honeywell CK65 (leitor integrado + teclado físico) ou «tlm» = telemóvel (toque)
+let modo = "tlm", teclado = false;
+const inm = () => modo === "ck65" && !teclado ? "none" : "numeric";   // «none» = não abre o teclado do ecrã
+const maxl3 = () => modo === "ck65" ? "" : 'maxlength="3"';           // no CK65 o leitor pode escrever o código inteiro: ver «longo»
 
 const FUNC_BASE = ["KINDERLI SILVA","CARLA CLAUDIO","VERA LOURO","LURDES MARQUES","TANIA SENICA","DULCE SANTOS","MARTA LOPES","SOFIA FERREIRA","ELISABETE VAZ","SANDRA RODRIGUES","DENIS CAETANO"];
 const $ = id => document.getElementById(id);
@@ -275,9 +321,9 @@ function htmlMacos(j, l){
   ms.forEach((m, i) => {
     const r = restoMaco(m, maco);
     h += `<div class="maco" data-i="${i}"><span class="lbl">Maço ${i + 1}: número onde vai → último número</span>` +
-      `<input inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="agora" aria-label="Número onde o maço vai" data-m="a" value="${esc(m.a || "")}">` +
+      `<input inputmode="${inm()}" pattern="[0-9]*" ${maxl3()} placeholder="agora" aria-label="Número onde o maço vai" data-m="a" value="${esc(m.a || "")}">` +
       `<span>→</span>` +
-      `<input inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="último" aria-label="Último número do maço" data-m="b" value="${esc(m.b || "")}">` +
+      `<input inputmode="${inm()}" pattern="[0-9]*" ${maxl3()} placeholder="último" aria-label="Último número do maço" data-m="b" value="${esc(m.b || "")}">` +
       (maco ? `<button class="chip" data-a="fim" data-v="0">000</button><button class="chip" data-a="fim" data-v="${maco - 1}">${pad3(maco - 1)}</button>` : "") +
       `<span class="rest">${r.n ? "= " + r.n + " bilhetes" : ""}</span>` +
       `<button class="chip x" data-a="rm" aria-label="Remover maço">✕</button>` +
@@ -296,8 +342,8 @@ function criarLinha(j){
   d.innerHTML =
     `<div class="nome"><b>${j.jogo}</b> <span class="n">${esc(j.nome)}</span><div class="sub"><span class="pv p${j.preco}">${j.preco} €</span>` +
     `<button class="mb${nm ? " tem-m" : ""}" data-a="tog">${rotuloMb(l, maco)}</button></div></div>` +
-    `<input inputmode="numeric" pattern="[0-9]*" aria-label="Soltos ${j.jogo}" data-c="ind" value="${num(l.ind)||""}">` +
-    `<input inputmode="numeric" pattern="[0-9]*" aria-label="Blocos ${j.jogo}" data-c="blo" value="${num(l.blo)||""}">` +
+    `<input inputmode="${inm()}" pattern="[0-9]*" aria-label="Soltos ${j.jogo}" data-c="ind" value="${num(l.ind)||""}">` +
+    `<input inputmode="${inm()}" pattern="[0-9]*" aria-label="Blocos ${j.jogo}" data-c="blo" value="${num(l.blo)||""}">` +
     `<div class="tot">${totalLinha(j)||""}<small>${maco ? "×"+maco : ""}</small></div>` +
     (abertos.has(j.jogo) ? htmlMacos(j, l) : "");
   return d;
@@ -342,6 +388,8 @@ function totais(){
 // escrever numa linha: atualiza só essa linha (não recria a lista, para o teclado não fechar)
 $("lista").addEventListener("input", e => {
   const inp = e.target.closest("input"); if (!inp) return;
+  if (modo === "ck65" && longo(inp)) return;   // o leitor escreveu um código de barras num campo de quantidade: não é quantidade
+  inp.dataset.bom = digitos(inp.value);        // último valor que era mesmo quantidade (para repor se vier uma leitura)
   const linha = inp.closest(".linha"), jogo = +linha.dataset.jogo;
   const l = estado.linhas[jogo] = estado.linhas[jogo] || {};
   estado.enviado = false;
@@ -393,7 +441,98 @@ $("lista").addEventListener("click", e => {
     mc.querySelector('input[data-m="b"]').value = m.b; atualizarMaco(linha, jogo, mc, m);
   }
 });
-$("lista").addEventListener("focusin", e => { if (e.target.matches("input")) { e.target.dataset.prev = e.target.value; setTimeout(() => e.target.select(), 0); } });
+// ---- CK65: leitor integrado (escreve o código no campo focado, com ou sem Enter) ----
+// Código de barras da raspadinha = 3 dígitos do jogo + 7 do maço (ITF de 10): basta o jogo (3 primeiros dígitos) para ir à linha do jogo.
+const digitos = v => String(v == null ? "" : v).replace(/\D/g, "");
+let ultScan = 0;   // o Enter/Tab que o leitor manda logo depois do código não pode saltar de campo
+function scan(cod){
+  const d = digitos(cod); if (d.length < 3) return;
+  ultScan = Date.now();
+  const n3 = d.slice(0, 3), todos = listaCompleta();
+  const j = todos.find(x => x.jogo === +n3) || todos.find(x => String(x.jogo).startsWith(n3));
+  $("leitura").value = "";
+  const ult = $("ult-leitura");
+  if (!j){
+    ult.className = "mau"; ult.textContent = `Jogo ${n3} não está na lista.`;
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch(e){}
+    $("n-jogo").value = n3; $("n-nome").value = ""; $("d-novo").showModal();
+    return toast(`O jogo ${n3} não está na lista: escreve o nome e o preço.`);
+  }
+  if ($("pesq").value || $("so-tem").getAttribute("aria-pressed") === "true"){   // um filtro ligado podia esconder o jogo
+    $("pesq").value = ""; $("so-tem").setAttribute("aria-pressed", "false"); desenhar();
+  }
+  const linha = $("lista").querySelector(`.linha[data-jogo="${j.jogo}"]`);
+  ult.className = ""; ult.textContent = `Última leitura: ${j.jogo} · ${j.nome} · ${j.preco} €`;
+  try { navigator.vibrate && navigator.vibrate(40); } catch(e){}
+  if (!linha) return;
+  document.querySelectorAll(".linha.pica").forEach(x => x.classList.remove("pica"));
+  linha.classList.add("pica"); setTimeout(() => linha.classList.remove("pica"), 2500);
+  linha.scrollIntoView({block: "center"});
+  const campo = linha.querySelector('input[data-c="ind"]'); if (campo) campo.focus();   // logo nos soltos: escreve-se a quantidade
+}
+// campo de quantidade com um código inteiro (≥ 7 dígitos; num maço aberto, ≥ 4): espera 200 ms e trata como leitura
+function longo(inp){
+  if (inp._ok){ inp._ok = false; return false; }
+  if (digitos(inp.value).length < (inp.dataset.m ? 4 : 7)) return false;
+  clearTimeout(inp._t); inp._t = setTimeout(() => fimLongo(inp), 200);
+  return true;
+}
+function fimLongo(inp){
+  const d = digitos(inp.value);
+  if (d.length >= 7){ inp.value = inp.dataset.bom != null ? inp.dataset.bom : (inp.dataset.prev || ""); inp._ok = true; inp.dispatchEvent(new Event("input", {bubbles: true})); scan(d); }
+  else { inp._ok = true; inp.dispatchEvent(new Event("input", {bubbles: true})); }   // 4-6 dígitos num maço: tratamento normal
+}
+$("lista").addEventListener("keydown", e => {
+  if (modo !== "ck65") return;
+  const inp = e.target.closest("input"); if (!inp || (e.key !== "Enter" && e.key !== "Tab")) return;
+  if (digitos(inp.value).length >= 7){ e.preventDefault(); clearTimeout(inp._t); return fimLongo(inp); }
+  if (Date.now() - ultScan < 500){ e.preventDefault(); return; }   // Enter do leitor, a seguir ao código
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const linha = inp.closest(".linha");
+  const seg = inp.dataset.c === "ind" ? linha.querySelector('input[data-c="blo"]')
+            : inp.dataset.m === "a" ? inp.closest(".maco").querySelector('input[data-m="b"]') : null;
+  (seg || $("leitura")).focus();   // soltos → blocos → de volta à leitura
+}, true);
+$("leitura").addEventListener("input", e => {
+  clearTimeout($("leitura")._t); const v = e.target.value.trim();
+  if (digitos(v).length >= 8) $("leitura")._t = setTimeout(() => { if ($("leitura").value.trim() === v) scan(v); }, 200);
+});
+$("leitura").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === "Tab"){
+    clearTimeout($("leitura")._t);
+    if (digitos(e.target.value).length >= 3){ e.preventDefault(); scan(e.target.value); }
+    else if (Date.now() - ultScan < 500) e.preventDefault();
+  }
+});
+// o foco volta ao campo de leitura quando não se está a escrever noutro campo
+const livre = () => modo === "ck65" && !document.querySelector("dialog[open]") && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+document.addEventListener("click", e => { if (livre() && !e.target.closest("button,a,label")) $("leitura").focus(); });
+document.addEventListener("keydown", e => { if (livre() && e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) $("leitura").focus(); });
+setInterval(() => { if (livre()) $("leitura").focus(); }, 1500);
+
+function aplicarModo(){
+  document.body.classList.toggle("ck65", modo === "ck65");
+  $("barra-leitura").hidden = modo !== "ck65";
+  $("modo-btn").textContent = modo === "ck65" ? "🔫 CK65" : "📱 TLM";
+  $("b-teclado").textContent = "⌨ " + (teclado ? "ON" : "OFF"); $("b-teclado").setAttribute("aria-pressed", String(teclado));
+  $("b-teclado").setAttribute("aria-label", "Teclado do ecrã: " + (teclado ? "ligado" : "desligado"));
+  const im = modo === "ck65" && !teclado ? "none" : null;
+  for (const [id, normal] of [["pesq", "search"], ["n-jogo", "numeric"]]) $(id).setAttribute("inputmode", im || normal);
+  $("leitura").setAttribute("inputmode", teclado ? "search" : "none");
+  if (estado) desenhar();   // as linhas levam o inputmode escolhido
+  if (modo === "ck65") $("leitura").focus();
+}
+$("modo-btn").addEventListener("click", () => { modo = modo === "ck65" ? "tlm" : "ck65"; guardar("rasp:modo", modo); aplicarModo(); toast(modo === "ck65" ? "Versão pistola CK65: pica o código de barras da raspadinha." : "Versão telemóvel."); });
+$("b-teclado").addEventListener("click", () => { teclado = !teclado; aplicarModo(); });
+{
+  const p = new URLSearchParams(location.search).get("modo");   // ?modo=ck65 ou ?modo=tlm força a versão (e fica guardada)
+  const guardado = ler("rasp:modo", null);
+  modo = p === "ck65" || p === "tlm" ? p : guardado || (/CK65/i.test(navigator.userAgent) ? "ck65" : "tlm");
+  if (p === "ck65" || p === "tlm") guardar("rasp:modo", modo);
+}
+
+$("lista").addEventListener("focusin", e => { if (e.target.matches("input")) { e.target.dataset.prev = e.target.dataset.bom = e.target.value; setTimeout(() => e.target.select(), 0); } });
 
 // valor invulgar: ao sair do campo, pede confirmação (apanha gralhas de teclado); se disser que não, volta ao valor anterior
 $("lista").addEventListener("change", e => {
@@ -606,6 +745,7 @@ $("g-ficheiro").addEventListener("change", async e => {
     if (e && !e.enviado && Object.values(e.linhas || {}).some(temContagem)){ data = u.data; retomada = true; }
   }
   abrir(u.loja || 3, data, retomada ? u.tipo : tipoAuto(u.loja || 3, data));
+  aplicarModo();
   if (retomada) toast("Retomada a contagem de " + dmy(data) + " (ainda não enviada).");
   const b = ler("rasp:backup", 0);
   if (contagensGuardadas().length && (!b || Date.now() - b > 7 * 864e5)) $("aviso-lista").textContent += " · Falta cópia de segurança (botão no fim da página).";
